@@ -1,0 +1,5 @@
+pyxdf
+numpy
+scipy
+matplotlib
+antropy
