@@ -20,8 +20,26 @@ import antropy as ant  # Shannon + Sample entropy
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "Data")
 
-PRE_DIR = os.path.join(DATA_DIR, "ses-S001N2pre", "eeg")
-POST_DIR = os.path.join(DATA_DIR, "ses-S001N2post", "eeg")
+SUBJECTS_ACTIVE = [
+    {
+        "id": "P821",
+        "pre": os.path.join(DATA_DIR, "sub-P821", "ses-S001", "eeg"),
+        "post": os.path.join(DATA_DIR, "sub-P821", "ses-S005", "eeg"),
+    },
+    {
+        "id": "P822",
+        "pre": os.path.join(DATA_DIR, "sub-P822", "ses-S001", "eeg"),
+        "post": os.path.join(DATA_DIR, "sub-P822", "ses-S005", "eeg"),
+    },
+]
+
+SUBJECTS_SHAM = [
+    {
+        "id": "P522",
+        "pre": os.path.join(DATA_DIR, "sub-P522", "ses-S001", "eeg"),
+        "post": os.path.join(DATA_DIR, "sub-P522", "ses-S005", "eeg"),
+    },
+]
 
 SFREQ = 500  # Hz
 BASELINE_MS = 1500  # inter-trial baseline window (ms)
@@ -238,14 +256,53 @@ def print_summary(pre_sh, post_sh, pre_sa, post_sa):
     print("=" * 50)
 
 
-
 # MAIN
 if __name__ == "__main__":
-    print("Processing PRE-tACS session...")
-    pre_shannon, pre_sample = process_session(PRE_DIR)
 
-    print("\nProcessing POST-tACS session...")
-    post_shannon, post_sample = process_session(POST_DIR)
+    # active group processing.
+    active_delta_sh, active_delta_sa = [], []
+    for subj in SUBJECTS_ACTIVE:
+        print(f"\n--- Active Subject {subj['id']} ---")
+        pre_sh, pre_sa = process_session(subj["pre"])
+        post_sh, post_sa = process_session(subj["post"])
+        active_delta_sh.append(np.mean(post_sh) - np.mean(pre_sh))
+        active_delta_sa.append(np.mean(post_sa) - np.mean(pre_sa))
 
-    print_summary(pre_shannon, post_shannon, pre_sample, post_sample)
-    plot_results(pre_shannon, post_shannon, pre_sample, post_sample)
+    # sham group processing
+    sham_delta_sh, sham_delta_sa = [], []
+    for subj in SUBJECTS_SHAM:
+        print(f"\n--- Sham Subject {subj['id']} ---")
+        pre_sh, pre_sa = process_session(subj["pre"])
+        post_sh, post_sa = process_session(subj["post"])
+        sham_delta_sh.append(np.mean(post_sh) - np.mean(pre_sh))
+        sham_delta_sa.append(np.mean(post_sa) - np.mean(pre_sa))
+
+    # Print out the results
+    print("\n" + "=" * 50)
+    print("DELTA ENTROPY SUMMARY (post - pre)")
+    print("=" * 50)
+    print(f"Active — Shannon: {active_delta_sh}, mean={np.mean(active_delta_sh):.4f}")
+    print(f"Sham   — Shannon: {sham_delta_sh}, mean={np.mean(sham_delta_sh):.4f}")
+    print(f"Active — SampEn:  {active_delta_sa}, mean={np.mean(active_delta_sa):.4f}")
+    print(f"Sham   — SampEn:  {sham_delta_sa}, mean={np.mean(sham_delta_sa):.4f}")
+
+    # Visualisation
+    fig, axes = plt.subplots(1, 2, figsize=(10, 5))
+    fig.suptitle("Δ EEG Entropy (post - pre tACS): Active vs Sham", fontsize=13)
+
+    for ax, title, active_vals, sham_vals in zip(
+            axes,
+            ["Shannon Entropy", "Sample Entropy"],
+            [active_delta_sh, active_delta_sa],
+            [sham_delta_sh, sham_delta_sa]
+    ):
+        ax.bar(["Active tACS", "Sham"],
+               [np.mean(active_vals), np.mean(sham_vals)],
+               color=["#BF5700", "gray"])
+        ax.set_title(title)
+        ax.set_ylabel("Δ Entropy (post - pre)")
+        ax.axhline(0, color='black', linewidth=0.8, linestyle='--')
+
+    plt.tight_layout()
+    plt.savefig(os.path.join(BASE_DIR, "delta_entropy_results.png"), dpi=150)
+    plt.show()
