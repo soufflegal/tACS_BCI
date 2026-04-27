@@ -18,7 +18,7 @@ SUBJECTS = {
 
 SFREQ = 500
 BASELINE_SAMPLES = int(1500 / 1000 * SFREQ)  # 750
-STIMULUS_SAMPLES = int(500 / 1000 * SFREQ)  # 250
+STIMULUS_SAMPLES = int(1100 / 1000 * SFREQ)  # 550 samples (stimulus 500ms + response 600ms)
 FZ_CH = 5
 CZ_CH = 15  # Cz
 THETA_BAND = (4, 8)
@@ -131,11 +131,13 @@ if __name__ == "__main__":
 
         if info["group"] == "Active":
             theta_z = zscore(theta)
+            print(f"  > {subj_id} (Active) Z-scores: {np.round(theta_z, 4)}")
             ax.plot(runs, theta_z, color=active_colors[subj_id], linewidth=1.5,
                     linestyle="--", alpha=0.4, label=f"Active ({subj_id})")
             active_all.append(theta_z)
         else:
             theta_z = zscore(theta)
+            print(f"  > {subj_id} (Sham) Z-scores: {np.round(theta_z, 4)}")
             ax.plot(runs, theta_z, color="#F77F00", linewidth=2.5,
                     marker="o", label=f"Sham ({subj_id})")
 
