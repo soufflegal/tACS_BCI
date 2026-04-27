@@ -31,6 +31,11 @@ SUBJECTS_ACTIVE = [
         "pre": os.path.join(DATA_DIR, "sub-P822", "ses-S001", "eeg"),
         "post": os.path.join(DATA_DIR, "sub-P822", "ses-S005", "eeg"),
     },
+    {
+        "id": "P521",
+        "pre": os.path.join(DATA_DIR, "sub-P521", "ses-S001", "eeg"),
+        "post": os.path.join(DATA_DIR, "sub-P521", "ses-S005", "eeg"),
+    },
 ]
 
 SUBJECTS_SHAM = [
@@ -287,8 +292,12 @@ if __name__ == "__main__":
     print(f"Sham   — SampEn:  {sham_delta_sa}, mean={np.mean(sham_delta_sa):.4f}")
 
     # Visualisation
+    # Visualisation
     fig, axes = plt.subplots(1, 2, figsize=(10, 5))
     fig.suptitle("Δ EEG Entropy (post - pre tACS): Active vs Sham", fontsize=13)
+
+    active_ids = [s["id"] for s in SUBJECTS_ACTIVE]
+    sham_ids = [s["id"] for s in SUBJECTS_SHAM]
 
     for ax, title, active_vals, sham_vals in zip(
             axes,
@@ -296,12 +305,29 @@ if __name__ == "__main__":
             [active_delta_sh, active_delta_sa],
             [sham_delta_sh, sham_delta_sa]
     ):
+        # mean bars
         ax.bar(["Active tACS", "Sham"],
                [np.mean(active_vals), np.mean(sham_vals)],
-               color=["#BF5700", "gray"])
+               color=["#ff6f61", "#aebdee"],
+               alpha=0.5,
+               width=0.5)
+
+        # individual dots - active
+        for i, (val, sid) in enumerate(zip(active_vals, active_ids)):
+            ax.scatter(0, val, color="black", zorder=5, s=60)
+            ax.annotate(sid, (0, val), textcoords="offset points",
+                        xytext=(10, 0), fontsize=8)
+
+        # individual dots - sham
+        for i, (val, sid) in enumerate(zip(sham_vals, sham_ids)):
+            ax.scatter(1, val, color="black", zorder=5, s=60)
+            ax.annotate(sid, (1, val), textcoords="offset points",
+                        xytext=(10, 0), fontsize=8)
+
         ax.set_title(title)
         ax.set_ylabel("Δ Entropy (post - pre)")
         ax.axhline(0, color='black', linewidth=0.8, linestyle='--')
+        ax.set_ylim(-0.05, 0.03)
 
     plt.tight_layout()
     plt.savefig(os.path.join(BASE_DIR, "delta_entropy_results.png"), dpi=150)
